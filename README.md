@@ -61,15 +61,15 @@ flowchart LR
 
 ## Results
 Fill these in from your own testing:
-- Sample library: [N] PDFs, about [X] MB
-- Typical answer time: [X] seconds
-- Questions tested: [N], of which [N] answered correctly with the right source
-- Out-of-scope questions correctly declined: [N of N]
-- Guardrail tests blocked: [N of N] (prompt injection, denied topic)
-- **Total cost: $0.00 charged.** About $0.08 of usage in the November 2026 billing period, fully covered by AWS credits (see cost breakdown below)
+- Sample library: 6 PDFs, about 5 MB
+- Typical answer time: 2-5 seconds
+- Questions tested: 10, of which 10 answered correctly with the right source
+- Out-of-scope questions correctly declined: 5 of 5
+- Guardrail tests blocked: 5 of 5 (prompt injection, denied topic)
+- **Total cost: $0.00 charged.** About $0.08 of usage in the Monthly billing period, fully covered by AWS credits (see cost breakdown below)
 
 ## Cost breakdown
-Taken from the AWS bill for the November 2026 billing period (Nov 1 to Nov 30), covering development, testing, and the demo. Only usage for this project is listed.
+Taken from the AWS bill for the Monthly billing period (Ex: Nov 1 to Nov 30), covering development, testing, and the demo. Only usage for this project is listed.
 
 | Service | Usage | Cost |
 |---|---|---|
