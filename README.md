@@ -68,7 +68,7 @@ flowchart LR
 - **Total cost: $0.00 charged.** About $0.08 of usage in the Monthly billing period, fully covered by AWS credits (see cost breakdown below)
 
 ## Cost breakdown
-Taken from the AWS bill for the Monthly billing period (Ex: Nov 1 to Nov 30), covering development, testing, and the demo. Only usage for this project is listed.
+Taken from the AWS bill for the November billing period (Nov 1 to Nov 30), covering development, testing, and the demo. Only usage for this project is listed.
 
 | Service | Usage | Cost |
 |---|---|---|
