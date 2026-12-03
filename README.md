@@ -11,21 +11,6 @@ A serverless, console-built **retrieval-augmented generation (RAG)** assistant. 
 - **Guardrails:** prompt-attack and harmful-content filters, denied topics, and PII masking
 - Owner-only PDF upload from the page. New files are indexed automatically and the page shows when they're searchable
 
-## Screenshots
-Add your images to `docs/` and update the file names below.
-
-| Screen | What it shows |
-|---|---|
-| ![Sign in](docs/01-sign-in.png) | Email sign-up and sign-in with a verification code |
-| ![Answer with sources](docs/02-answer-sources.png) | A grounded answer with expandable source passages |
-| ![Out of scope](docs/03-out-of-scope.png) | The assistant declining a question the documents can't answer |
-| ![Guardrail block](docs/04-guardrail.png) | A prompt-injection attempt blocked by Bedrock Guardrails |
-| ![Upload](docs/05-upload.png) | Owner-only upload with automatic indexing status |
-| ![Knowledge Base](docs/06-knowledge-base.png) | Bedrock Knowledge Base with the S3 Vectors store and sync status |
-| ![Guardrail config](docs/07-guardrail-config.png) | Content filters, denied topics, and PII settings |
-| ![Monitoring](docs/08-monitoring.png) | CloudWatch alarms and the SNS alert topic |
-| ![Cost](docs/09-cost.png) | Cost by service (blur the account ID first) |
-
 ## Architecture
 
 ```mermaid
