@@ -60,7 +60,6 @@ flowchart LR
 - **Known limitation:** the `rag-query` execution role uses a broad Bedrock policy (`Resource: "*"`). I wrote a least-privilege version, but cross-region guardrail profiles required extra resource ARNs that weren't obvious up front, so the demo ran on the broader policy. Tightening it is listed under future work.
 
 ## Results
-Fill these in from your own testing:
 - Sample library: 6 PDFs, about 5 MB
 - Typical answer time: 2-5 seconds
 - Questions tested: 10, of which 10 answered correctly with the right source
