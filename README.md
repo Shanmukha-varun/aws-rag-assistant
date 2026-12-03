@@ -2,7 +2,7 @@
 
 A serverless, console-built **retrieval-augmented generation (RAG)** assistant. Signed-in users ask questions about a library of PDFs and get answers grounded in those documents, with the source passages shown for every answer.
 
-**Live demo:** available on request. The environment is kept paused to avoid idle costs and can be brought back up in about 10 minutes. See the screenshots below for a walkthrough.
+**Live demo:** available on request. The environment is kept paused to avoid idle costs and can be brought back up in about 10 minutes. See the screenshots in docs/ for a walkthrough.
 
 ## What it does
 - Email sign-up with a verification code, then sign-in (Amazon Cognito)
