@@ -1,0 +1,15 @@
+# Never commit these
+.env
+*.pem
+*.key
+*.csv
+notes*.txt
+secrets*
+bills/
+*Bills*.pdf
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+__pycache__/
+.vscode/
