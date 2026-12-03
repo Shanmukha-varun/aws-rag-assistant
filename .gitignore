@@ -1,4 +1,3 @@
-# Never commit these
 .env
 *.pem
 *.key
