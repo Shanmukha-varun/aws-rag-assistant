@@ -108,7 +108,7 @@ Lambda environment variables:
 - `rag-admin`: `DOCS_BUCKET`, `KB_ID`, `DATA_SOURCE_ID`, `ADMIN_EMAILS`
 
 ## About the infrastructure template
-`infra/rag-assistant-template.yaml` was generated with the CloudFormation IaC generator from the running environment, then sanitized (account ID, emails, and IDs replaced with placeholders). It documents the architecture and is **not** a tested one-click deployment. The Bedrock guardrail and some CloudFront details were configured manually in the console.
+`infra/_rag-assistant-template_.yaml` was generated with the CloudFormation IaC generator from the running environment, then sanitized (account ID, emails, and IDs replaced with placeholders). It documents the architecture and is **not** a tested one-click deployment. The Bedrock guardrail and some CloudFront details were configured manually in the console.
 
 ## What I learned
 - Free-tier accounts restrict some services and model access, and the console error messages usually name the exact missing permission or setting.
