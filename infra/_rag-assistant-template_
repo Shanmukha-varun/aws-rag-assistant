@@ -1,1 +1,746 @@
+# RAG Document Q&A Assistant - architecture record
+# Generated with the CloudFormation IaC generator from the running environment, then sanitized:
+# account ID, emails, resource IDs and bucket names are placeholders; auto-generated noise removed.
+# This documents the design. It is NOT a tested one-click deploy.
+# Configured manually in the console and not fully captured here: Bedrock Guardrail, CloudFront behaviours.
+# Note: rag-query role uses a broad policy (Resource "*") for the demo; see README for the least-privilege discussion.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Documentation of the RAG Document Q&A Assistant architecture (generated, then sanitized). Not a tested one-click
+  deploy.
+Resources:
+  LambdaFunctionRagadmin:
+    Type: AWS::Lambda::Function
+    Properties:
+      MemorySize: 256
+      Description: ''
+      TracingConfig:
+        Mode: PassThrough
+      Timeout: 150
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+      Handler: lambda_function.lambda_handler
+      Code:
+        ZipFile: '# Source code lives in lambdas/rag-admin/lambda_function.py in this repository'
+      Role: arn:aws:iam::123456789012:role/rag-admin-lambda-role
+      FileSystemConfigs: []
+      FunctionName: rag-admin
+      Runtime: python3.15
+      PackageType: Zip
+      LoggingConfig:
+        LogFormat: Text
+        LogGroup: /aws/lambda/rag-admin
+      RecursiveLoop: Terminate
+      Environment:
+        Variables:
+          KB_ID: EXAMPLEKBID
+          ADMIN_EMAILS: owner@example.com,admin2@example.com
+          DATA_SOURCE_ID: EXAMPLEDSID
+          DOCS_BUCKET: rag-project-docs-EXAMPLE
+      EphemeralStorage:
+        Size: 512
+      Tags:
+      - Value: rag-assistant
+        Key: Project
+      Architectures:
+      - x86_64
+  IAMManagedPolicyPolicyserviceroleAmazonBedrockFoundationModelPolicyForKnowledgeBaseEXAMPLE:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: AmazonBedrockFoundationModelPolicyForKnowledgeBase_EXAMPLE
+      Path: /service-role/
+      Description: ''
+      Groups: []
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Resource:
+          - arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0
+          Action:
+          - bedrock:InvokeModel
+          Effect: Allow
+          Sid: BedrockInvokeModelStatement
+        - Condition:
+            StringEquals:
+              aws:CalledViaLast: bedrock.amazonaws.com
+          Resource: '*'
+          Action:
+          - aws-marketplace:Subscribe
+          - aws-marketplace:ViewSubscriptions
+          - aws-marketplace:Unsubscribe
+          Effect: Allow
+          Sid: MarketplaceOperationsFromBedrockFor3pModels
+      Roles:
+      - AmazonBedrockExecutionRoleForKnowledgeBase_EXAMPLE
+      Users: []
+  CloudWatchAlarmRagqueryheavyuse:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: missing
+      Dimensions:
+      - Value: rag-query
+        Name: FunctionName
+      Period: 3600
+      EvaluationPeriods: 1
+      Namespace: AWS/Lambda
+      OKActions: []
+      AlarmActions:
+      - arn:aws:sns:us-east-1:123456789012:rag-alerts
+      MetricName: Invocations
+      ActionsEnabled: true
+      AlarmName: rag-query-heavy-use
+      Statistic: Sum
+      InsufficientDataActions: []
+      DatapointsToAlarm: 1
+      Tags: []
+      Threshold: 300
+  CognitoUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      GenerateSecret: false
+      CallbackURLs:
+      - https://localhost
+      EnablePropagateAdditionalUserContextData: false
+      IdTokenValidity: 60
+      AuthSessionValidity: 3
+      AllowedOAuthScopes:
+      - email
+      - openid
+      - phone
+      TokenValidityUnits:
+        IdToken: minutes
+        AccessToken: minutes
+        RefreshToken: days
+      ReadAttributes: []
+      AllowedOAuthFlowsUserPoolClient: true
+      SupportedIdentityProviders:
+      - COGNITO
+      ClientName: rag-assistant-users
+      UserPoolId: us-east-1_EXAMPLEPOOL
+      AllowedOAuthFlows:
+      - code
+      ExplicitAuthFlows:
+      - ALLOW_REFRESH_TOKEN_AUTH
+      - ALLOW_USER_AUTH
+      - ALLOW_USER_PASSWORD_AUTH
+      - ALLOW_USER_SRP_AUTH
+      LogoutURLs: []
+      AccessTokenValidity: 60
+      RefreshTokenValidity: 5
+      WriteAttributes: []
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+  SNSTopicRagalerts:
+    Type: AWS::SNS::Topic
+    Properties:
+      FifoTopic: false
+      Subscription:
+      - Endpoint: owner@example.com
+        Protocol: email
+      TracingConfig: PassThrough
+      MaximumMessageSize: 262144
+      ArchivePolicy: {}
+      TopicName: rag-alerts
+  IAMManagedPolicyPolicyserviceroleAmazonBedrockS3PolicyForKnowledgeBaseEXAMPLE:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: AmazonBedrockS3PolicyForKnowledgeBase_EXAMPLE
+      Path: /service-role/
+      Description: ''
+      Groups: []
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Condition:
+            StringEquals:
+              aws:ResourceAccount:
+              - '123456789012'
+          Resource:
+          - arn:aws:s3:::rag-project-docs-EXAMPLE
+          Action:
+          - s3:ListBucket
+          Effect: Allow
+          Sid: S3ListBucketStatement
+        - Condition:
+            StringEquals:
+              aws:ResourceAccount:
+              - '123456789012'
+          Resource:
+          - arn:aws:s3:::rag-project-docs-EXAMPLE/*
+          Action:
+          - s3:GetObject
+          Effect: Allow
+          Sid: S3GetObjectStatement
+      Roles:
+      - AmazonBedrockExecutionRoleForKnowledgeBase_EXAMPLE
+      Users: []
+  ApiGatewayV2RouteYe:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      Target: integrations/EXAMPLEINT1
+      RequestModels: {}
+      AuthorizationScopes: []
+      ApiKeyRequired: false
+      RouteKey: POST /ask
+      AuthorizationType: JWT
+      ApiId: EXAMPLEAPIID
+  IAMRoleRagadminlambdarole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /
+      ManagedPolicyArns:
+      - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      MaxSessionDuration: 3600
+      RoleName: rag-admin-lambda-role
+      Description: Allows Lambda functions to call AWS services on your behalf.
+      Policies:
+      - PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Resource: arn:aws:s3:::rag-project-docs-EXAMPLE/docs/*
+            Action: s3:PutObject
+            Effect: Allow
+            Sid: UploadToDocsFolder
+          - Resource: arn:aws:bedrock:us-east-1:123456789012:knowledge-base/EXAMPLEKBID
+            Action:
+            - bedrock:StartIngestionJob
+            - bedrock:ListIngestionJobs
+            - bedrock:GetIngestionJob
+            Effect: Allow
+            Sid: SyncKnowledgeBase
+        PolicyName: rag-admin-access
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Action: sts:AssumeRole
+          Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+  LambdaPermissionFunctionragadminB5:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: arn:aws:lambda:us-east-1:123456789012:function:rag-admin
+      Action: lambda:InvokeFunction
+      SourceArn: arn:aws:s3:::rag-project-docs-EXAMPLE
+      Principal: s3.amazonaws.com
+      SourceAccount: '123456789012'
+  LambdaFunctionRagquery:
+    Type: AWS::Lambda::Function
+    Properties:
+      MemorySize: 256
+      Description: ''
+      TracingConfig:
+        Mode: PassThrough
+      Timeout: 30
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+      Handler: lambda_function.lambda_handler
+      Code:
+        ZipFile: '# Source code lives in lambdas/rag-query/lambda_function.py in this repository'
+      Role: arn:aws:iam::123456789012:role/rag-query-lambda-role
+      FileSystemConfigs: []
+      FunctionName: rag-query
+      Runtime: python3.15
+      PackageType: Zip
+      LoggingConfig:
+        LogFormat: Text
+        LogGroup: /aws/lambda/rag-query
+      RecursiveLoop: Terminate
+      Environment:
+        Variables:
+          KB_ID: EXAMPLEKBID
+          GUARDRAIL_ID: EXAMPLEGUARDRAILID
+          GUARDRAIL_VERSION: '1'
+          MODEL_ARN: arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.amazon.nova-2-lite-v1:0
+      EphemeralStorage:
+        Size: 512
+      Tags:
+      - Value: rag-assistant
+        Key: Project
+      Architectures:
+      - x86_64
+  ApiGatewayV2Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      IpAddressType: ipv4
+      RouteSelectionExpression: $request.method $request.path
+      CorsConfiguration:
+        MaxAge: 300
+        AllowOrigins:
+        - https://dEXAMPLE.cloudfront.net
+        AllowCredentials: false
+        ExposeHeaders: []
+        AllowMethods:
+        - POST
+        - OPTIONS
+        - GET
+        AllowHeaders:
+        - content-type
+        - authorization
+      ProtocolType: HTTP
+      DisableExecuteApiEndpoint: false
+      Tags:
+        Project: rag-assistant
+      Name: rag-assistant-api
+  CloudWatchAlarmRagqueryerrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: missing
+      Dimensions:
+      - Value: rag-query
+        Name: FunctionName
+      Period: 300
+      EvaluationPeriods: 1
+      Namespace: AWS/Lambda
+      OKActions: []
+      AlarmActions:
+      - arn:aws:sns:us-east-1:123456789012:rag-alerts
+      MetricName: Errors
+      ActionsEnabled: true
+      AlarmName: rag-query-errors
+      Statistic: Sum
+      InsufficientDataActions: []
+      DatapointsToAlarm: 1
+      Tags: []
+      Threshold: 3
+  LambdaPermissionFunctionragadminST:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: arn:aws:lambda:us-east-1:123456789012:function:rag-admin
+      Action: lambda:InvokeFunction
+      SourceArn: arn:aws:execute-api:us-east-1:123456789012:EXAMPLEAPIID/*/*/upload
+      Principal: apigateway.amazonaws.com
+  ApiGatewayV2Route:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      Target: integrations/EXAMPLEINT2
+      RequestModels: {}
+      AuthorizationScopes: []
+      ApiKeyRequired: false
+      RouteKey: GET /sync-status
+      AuthorizationType: JWT
+      ApiId: EXAMPLEAPIID
+  ApiGatewayV2Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      IntegrationUri: arn:aws:lambda:us-east-1:123456789012:function:rag-query
+      PayloadFormatVersion: '2.0'
+      ConnectionType: INTERNET
+      RequestTemplates: {}
+      ResponseParameters: {}
+      TimeoutInMillis: 30000
+      ApiId: EXAMPLEAPIID
+      IntegrationMethod: POST
+      IntegrationType: AWS_PROXY
+  S3BucketFrontend:
+    Type: AWS::S3::Bucket
+    Properties:
+      AbacStatus: Disabled
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        BlockPublicAcls: true
+      BucketName: rag-project-frontend-EXAMPLE
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - SSE-C
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: AES256
+      DefaultStorageClass: STANDARD
+      Tags:
+      - Value: rag-assistant
+        Key: Project
+  S3BucketPolicyDocs:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: rag-project-docs-EXAMPLE
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Condition:
+            Bool:
+              aws:SecureTransport: 'false'
+          Resource:
+          - arn:aws:s3:::rag-project-docs-EXAMPLE
+          - arn:aws:s3:::rag-project-docs-EXAMPLE/*
+          Action: s3:*
+          Effect: Deny
+          Principal: '*'
+          Sid: DenyInsecureTransport
+  BedrockDataSource:
+    Type: AWS::Bedrock::DataSource
+    Properties:
+      DataDeletionPolicy: DELETE
+      KnowledgeBaseId: EXAMPLEKBID
+      VectorIngestionConfiguration: {}
+      DataSourceConfiguration:
+        Type: S3
+        S3Configuration:
+          BucketArn: arn:aws:s3:::rag-project-docs-EXAMPLE
+          InclusionPrefixes: []
+      Name: knowledge-base-quick-start-m3dkg-data-source
+  LambdaPermissionFunctionragadmin:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: arn:aws:lambda:us-east-1:123456789012:function:rag-admin
+      Action: lambda:InvokeFunction
+      SourceArn: arn:aws:execute-api:us-east-1:123456789012:EXAMPLEAPIID/*/*/sync-status
+      Principal: apigateway.amazonaws.com
+  CloudFrontDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Logging:
+          IncludeCookies: false
+          Bucket: ''
+          Prefix: ''
+        Comment: ''
+        DefaultRootObject: index.html
+        Origins:
+        - ConnectionTimeout: 10
+          OriginAccessControlId: EXAMPLEOACID
+          ConnectionAttempts: 3
+          OriginCustomHeaders: []
+          DomainName: rag-project-frontend-EXAMPLE.s3.us-east-1.amazonaws.com
+          OriginShield:
+            Enabled: false
+          S3OriginConfig:
+            OriginReadTimeout: 30
+            OriginAccessIdentity: ''
+          OriginPath: ''
+          Id: rag-project-frontend-EXAMPLE.s3.us-east-1.amazonaws.com-EXAMPLE
+        ViewerCertificate:
+          MinimumProtocolVersion: TLSv1
+          SslSupportMethod: vip
+          CloudFrontDefaultCertificate: true
+        PriceClass: PriceClass_100
+        DefaultCacheBehavior:
+          Compress: true
+          FunctionAssociations: []
+          LambdaFunctionAssociations: []
+          TargetOriginId: rag-project-frontend-EXAMPLE.s3.us-east-1.amazonaws.com-EXAMPLE
+          ViewerProtocolPolicy: redirect-to-https
+          GrpcConfig:
+            Enabled: false
+          TrustedSigners: []
+          FieldLevelEncryptionId: ''
+          TrustedKeyGroups: []
+          AllowedMethods:
+          - HEAD
+          - GET
+          CachedMethods:
+          - HEAD
+          - GET
+          SmoothStreaming: false
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        Staging: false
+        CustomErrorResponses: []
+        ContinuousDeploymentPolicyId: ''
+        OriginGroups:
+          Quantity: 0
+          Items: []
+        Enabled: true
+        Aliases: []
+        IPV6Enabled: true
+        WebACLId: ''
+        HttpVersion: http2
+        Restrictions:
+          GeoRestriction:
+            Locations: []
+            RestrictionType: none
+        CacheBehaviors: []
+      Tags:
+      - Value: rag-assistant
+        Key: Project
+  S3VectorsIndex:
+    Type: AWS::S3Vectors::Index
+    Properties:
+      DistanceMetric: euclidean
+      IndexName: bedrock-knowledge-base-default-index
+      VectorBucketArn: arn:aws:s3vectors:us-east-1:123456789012:bucket/bedrock-knowledge-base-EXAMPLE
+      VectorBucketName: bedrock-knowledge-base-EXAMPLE
+      EncryptionConfiguration:
+        SseType: AES256
+      DataType: float32
+      MetadataConfiguration:
+        NonFilterableMetadataKeys:
+        - AMAZON_BEDROCK_TEXT
+        - AMAZON_BEDROCK_METADATA
+      Dimension: 1024
+      Tags: []
+  CognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolTags:
+        Project: rag-assistant
+      Policies:
+        PasswordPolicy:
+          TemporaryPasswordValidityDays: 7
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireLowercase: true
+          MinimumLength: 8
+          RequireSymbols: true
+        SignInPolicy:
+          AllowedFirstAuthFactors:
+          - PASSWORD
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+      IssuerConfiguration:
+        Type: ORIGINAL
+      KeyConfiguration:
+        KeyType: AWS_OWNED_KEY
+      MfaConfiguration: 'OFF'
+      AdminCreateUserConfig:
+        UnusedAccountValidityDays: 7
+        AllowAdminCreateUserOnly: false
+      UserPoolTier: ESSENTIALS
+      DeletionProtection: ACTIVE
+      UsernameConfiguration:
+        CaseSensitive: false
+      UserPoolName: rag-assistant-users
+      UserAttributeUpdateSettings:
+        AttributesRequireVerificationBeforeUpdate: []
+      EmailConfiguration:
+        EmailSendingAccount: COGNITO_DEFAULT
+      AliasAttributes: []
+      LambdaConfig: {}
+      UsernameAttributes:
+      - email
+      AutoVerifiedAttributes:
+      - email
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+        - Priority: 1
+          Name: verified_email
+        - Priority: 2
+          Name: verified_phone_number
+  S3BucketDocs:
+    Type: AWS::S3::Bucket
+    Properties:
+      AbacStatus: Disabled
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        BlockPublicAcls: true
+      BucketName: rag-project-docs-EXAMPLE
+      CorsConfiguration:
+        CorsRules:
+        - MaxAge: 3000
+          AllowedMethods:
+          - POST
+          AllowedOrigins:
+          - https://dEXAMPLE.cloudfront.net
+          AllowedHeaders:
+          - '*'
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - SSE-C
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: AES256
+      DefaultStorageClass: STANDARD
+      NotificationConfiguration:
+        QueueConfigurations: []
+        TopicConfigurations: []
+        LambdaConfigurations:
+        - Function: arn:aws:lambda:us-east-1:123456789012:function:rag-admin
+          Filter:
+            S3Key:
+              Rules:
+              - Value: .pdf
+                Name: Suffix
+              - Value: docs/
+                Name: Prefix
+          Event: s3:ObjectCreated:*
+      Tags:
+      - Value: rag-assistant
+        Key: Project
+  IAMManagedPolicyPolicyserviceroleAmazonBedrockS3VectorStorePolicyForKnowledgeBaseEXAMPLE:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: AmazonBedrockS3VectorStorePolicyForKnowledgeBase_EXAMPLE
+      Path: /service-role/
+      Description: ''
+      Groups: []
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Condition:
+            StringEquals:
+              aws:ResourceAccount: '123456789012'
+          Resource: arn:aws:s3vectors:us-east-1:123456789012:bucket/bedrock-knowledge-base-EXAMPLE/index/bedrock-knowledge-base-default-index
+          Action:
+          - s3vectors:GetIndex
+          - s3vectors:QueryVectors
+          - s3vectors:PutVectors
+          - s3vectors:GetVectors
+          - s3vectors:DeleteVectors
+          Effect: Allow
+          Sid: S3VectorsPermissions
+      Roles:
+      - AmazonBedrockExecutionRoleForKnowledgeBase_EXAMPLE
+      Users: []
+  IAMRoleRagquerylambdarole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /
+      ManagedPolicyArns:
+      - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      MaxSessionDuration: 3600
+      RoleName: rag-query-lambda-role
+      Description: Allows Lambda functions to call AWS services on your behalf.
+      Policies:
+      - PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Resource: '*'
+            Action:
+            - bedrock:Retrieve
+            - bedrock:RetrieveAndGenerate
+            - bedrock:InvokeModel
+            - bedrock:GetInferenceProfile
+            - bedrock:ApplyGuardrail
+            Effect: Allow
+        PolicyName: rag-bedrock-access
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Action: sts:AssumeRole
+          Effect: Allow
+          Principal:
+            Service: lambda.amazonaws.com
+  S3BucketPolicyFrontend:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: rag-project-frontend-EXAMPLE
+      PolicyDocument:
+        Version: '2008-10-17'
+        Statement:
+        - Condition:
+            StringEquals:
+              AWS:SourceArn: arn:aws:cloudfront::123456789012:distribution/EXAMPLEDISTID
+          Resource: arn:aws:s3:::rag-project-frontend-EXAMPLE/*
+          Action: s3:GetObject
+          Effect: Allow
+          Principal:
+            Service: cloudfront.amazonaws.com
+          Sid: AllowCloudFrontServicePrincipal
+        Id: PolicyForCloudFrontPrivateContent
+  LambdaPermissionFunctionragquery:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: arn:aws:lambda:us-east-1:123456789012:function:rag-query
+      Action: lambda:InvokeFunction
+      SourceArn: arn:aws:execute-api:us-east-1:123456789012:EXAMPLEAPIID/*/*/ask
+      Principal: apigateway.amazonaws.com
+  BedrockKnowledgeBase:
+    Type: AWS::Bedrock::KnowledgeBase
+    Properties:
+      StorageConfiguration:
+        S3VectorsConfiguration:
+          IndexArn: arn:aws:s3vectors:us-east-1:123456789012:bucket/bedrock-knowledge-base-EXAMPLE/index/bedrock-knowledge-base-default-index
+        Type: S3_VECTORS
+      KnowledgeBaseConfiguration:
+        Type: VECTOR
+        VectorKnowledgeBaseConfiguration:
+          EmbeddingModelArn: arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0
+          EmbeddingModelConfiguration:
+            BedrockEmbeddingModelConfiguration:
+              Dimensions: 1024
+              EmbeddingDataType: FLOAT32
+      RoleArn: arn:aws:iam::123456789012:role/service-role/AmazonBedrockExecutionRoleForKnowledgeBase_EXAMPLE
+      Tags:
+        Project: rag-assistant
+      Name: rag-assistant-kb
+  S3VectorsBucket:
+    Type: AWS::S3Vectors::VectorBucket
+    Properties:
+      VectorBucketName: bedrock-knowledge-base-EXAMPLE
+      EncryptionConfiguration:
+        SseType: AES256
+      Tags:
+      - Value: rag-assistant
+        Key: Project
+  ApiGatewayV2RouteBP:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      Target: integrations/EXAMPLEINT2
+      RequestModels: {}
+      AuthorizationScopes: []
+      ApiKeyRequired: false
+      RouteKey: POST /upload
+      AuthorizationType: JWT
+      ApiId: EXAMPLEAPIID
+  ApiGatewayV2Authorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      IdentitySource:
+      - $request.header.Authorization
+      AuthorizerType: JWT
+      JwtConfiguration:
+        Issuer: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLEPOOL
+        Audience:
+        - EXAMPLECLIENTID
+      ApiId: EXAMPLEAPIID
+      Name: cognito-jwt
+  IAMRoleAmazonBedrockExecutionRoleForKnowledgeBaseEXAMPLE:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /service-role/
+      ManagedPolicyArns:
+      - arn:aws:iam::123456789012:policy/service-role/AmazonBedrockS3PolicyForKnowledgeBase_EXAMPLE
+      - arn:aws:iam::123456789012:policy/service-role/AmazonBedrockS3VectorStorePolicyForKnowledgeBase_EXAMPLE
+      - arn:aws:iam::123456789012:policy/service-role/AmazonBedrockFoundationModelPolicyForKnowledgeBase_EXAMPLE
+      MaxSessionDuration: 3600
+      RoleName: AmazonBedrockExecutionRoleForKnowledgeBase_EXAMPLE
+      Description: Bedrock Knowledge Base access
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Condition:
+            StringEquals:
+              aws:SourceAccount: '123456789012'
+            ArnLike:
+              aws:SourceArn: arn:aws:bedrock:us-east-1:123456789012:knowledge-base/*
+          Action: sts:AssumeRole
+          Effect: Allow
+          Principal:
+            Service: bedrock.amazonaws.com
+          Sid: AmazonBedrockKnowledgeBaseTrustPolicy
+  CloudFrontOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        SigningBehavior: always
+        Description: Created by CloudFront
+        SigningProtocol: sigv4
+        OriginAccessControlOriginType: s3
+        Name: oac-rag-project-frontend-EXAMPLE.s3.us-east-1.amazonaws-EXAMPLE
+  ApiGatewayV2IntegrationRW:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      IntegrationUri: arn:aws:lambda:us-east-1:123456789012:function:rag-admin
+      PayloadFormatVersion: '2.0'
+      ConnectionType: INTERNET
+      RequestTemplates: {}
+      ResponseParameters: {}
+      TimeoutInMillis: 30000
+      ApiId: EXAMPLEAPIID
+      IntegrationMethod: POST
+      IntegrationType: AWS_PROXY
 
