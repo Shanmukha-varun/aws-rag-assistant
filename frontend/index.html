@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask My Papers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f6; --panel:#ffffff; --ink:#14213d; --muted:#5b6678; --line:#d5dce6;
+  --accent:#0f5c8a; --accent-ink:#ffffff; --mark:#fff3cf; --err:#a4262c;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1522; --panel:#161f30; --ink:#e7ecf4; --muted:#9aa6ba; --line:#2a364c;
+        --accent:#5db3e6; --accent-ink:#08121f; --mark:#3a3216; --err:#ff8b8f;}
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.shell{max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:0 16px}
+header{display:flex;align-items:baseline;justify-content:space-between;padding:20px 0 12px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font:600 1.25rem/1.2 var(--serif)}
+header .who{font-size:.85rem;color:var(--muted);display:flex;gap:12px;align-items:center}
+.link{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-size:inherit}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:24px;margin:40px auto;width:100%;max-width:420px}
+.card h2{margin:0 0 4px;font:600 1.4rem/1.2 var(--serif)}
+.card p.sub{margin:0 0 20px;color:var(--muted);font-size:.95rem}
+label{display:block;font-size:.88rem;font-weight:500;margin:14px 0 4px}
+input[type=email],input[type=password],input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.btn{width:100%;margin-top:20px;padding:11px 14px;border:0;border-radius:4px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:wait}
+.alt{margin-top:16px;font-size:.9rem;color:var(--muted)}
+.msg{margin-top:14px;font-size:.9rem;min-height:1.2em}
+.msg.err{color:var(--err)} .msg.ok{color:var(--accent)}
+
+#log{flex:1;padding:20px 0 12px;display:flex;flex-direction:column;gap:22px}
+.empty{color:var(--muted);margin:auto 0;padding:48px 0}
+.empty strong{display:block;font:600 1.1rem/1.3 var(--serif);color:var(--ink);margin-bottom:6px}
+.q{align-self:flex-end;max-width:85%;background:var(--accent);color:var(--accent-ink);padding:9px 14px;border-radius:14px 14px 3px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.a{max-width:100%}
+.a .text{font:1.05rem/1.65 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.a.err .text{font-family:var(--sans);color:var(--err);font-size:.95rem}
+.a.wait .text{color:var(--muted);font-family:var(--sans);font-size:.95rem}
+details{margin-top:10px;border-left:3px solid var(--line);padding-left:12px}
+summary{cursor:pointer;font-size:.88rem;color:var(--muted)}
+.src{margin:10px 0}
+.src b{display:block;font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
+.src span{display:block;font-size:.85rem;color:var(--muted);background:var(--mark);padding:4px 8px;border-radius:3px;margin-top:3px;overflow-wrap:anywhere}
+
+form.ask{position:sticky;bottom:0;background:var(--bg);padding:12px 0 18px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-end}
+form.ask textarea{flex:1;resize:none;max-height:140px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+form.ask .btn{width:auto;margin:0;padding:10px 18px}
+.note{font-size:.78rem;color:var(--muted);text-align:center;padding-bottom:12px}
+.uploadrow{display:flex;gap:12px;align-items:center;font-size:.85rem;padding:0 0 8px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <h1>Ask My Papers</h1>
+    <div class="who" id="who" hidden><span id="email"></span><button class="link" id="out">Sign out</button></div>
+  </header>
+
+  <!-- Sign in -->
+  <section class="card" id="v-signin">
+    <h2>Sign in</h2>
+    <p class="sub">Use your email to ask questions about the document library.</p>
+    <form id="f-signin" novalidate>
+      <label for="si-email">Email</label><input id="si-email" type="email" autocomplete="email" required>
+      <label for="si-pass">Password</label><input id="si-pass" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <div class="msg" id="m-signin" role="status"></div>
+    <div class="alt">New here? <button class="link" data-go="signup">Create an account</button></div>
+  </section>
+
+  <!-- Sign up -->
+  <section class="card" id="v-signup" hidden>
+    <h2>Create an account</h2>
+    <p class="sub">We email you a 6-digit code to confirm your address.</p>
+    <form id="f-signup" novalidate>
+      <label for="su-email">Email</label><input id="su-email" type="email" autocomplete="email" required>
+      <label for="su-pass">Password</label><input id="su-pass" type="password" autocomplete="new-password" required>
+      <div class="alt">At least 8 characters with upper case, lower case and a number.</div>
+      <button class="btn" type="submit">Create account</button>
+    </form>
+    <div class="msg" id="m-signup" role="status"></div>
+    <div class="alt">Already have an account? <button class="link" data-go="signin">Sign in</button></div>
+  </section>
+
+  <!-- Verify -->
+  <section class="card" id="v-verify" hidden>
+    <h2>Check your email</h2>
+    <p class="sub" id="verify-sub">Enter the 6-digit code we sent.</p>
+    <form id="f-verify" novalidate>
+      <label for="vf-code">Confirmation code</label><input id="vf-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <button class="btn" type="submit">Confirm and sign in</button>
+    </form>
+    <div class="msg" id="m-verify" role="status"></div>
+    <div class="alt">No code? Check spam, or <button class="link" id="resend">send a new one</button>.</div>
+  </section>
+
+  <!-- Chat -->
+  <main id="v-chat" hidden style="display:flex;flex-direction:column;flex:1">
+    <div id="log" aria-live="polite">
+      <div class="empty" id="empty"><strong>Ask a question about the documents.</strong>Answers come only from the uploaded PDFs, with the passages they were drawn from.</div>
+    </div>
+    <form class="ask" id="f-ask">
+      <textarea id="q" rows="1" maxlength="1000" placeholder="e.g. What is a one pixel attack?" aria-label="Your question"></textarea>
+      <button class="btn" id="send" type="submit">Ask</button>
+    </form>
+    <div class="uploadrow" id="uploadrow" hidden>
+  <input type="file" id="pdf" accept="application/pdf" hidden>
+  <button class="link" id="pick" type="button">Add a PDF to the library</button>
+  <span id="upmsg" role="status"></span>
+</div>
+    <div class="note">Demo project. Answers can be wrong, so check the sources.</div>
+  </main>
+</div>
+
+<script>
+// ====== YOUR SETTINGS (replace the placeholders before deploying) ======
+const API_URL   = "https://YOUR_API_ID.execute-api.us-east-1.amazonaws.com/ask";   // API Gateway invoke URL + /ask
+const CLIENT_ID = "YOUR_COGNITO_APP_CLIENT_ID";   // Cognito app client ID (no client secret)
+const REGION    = "us-east-1";
+const ADMIN_EMAILS = ["owner@example.com"];   // lower case; only controls whether the upload link shows
+const API_BASE = API_URL.replace(/\/ask$/, "");
+// =====================================
+
+const $ = id => document.getElementById(id);
+const views = ["signin","signup","verify","chat"];
+let pending = {email:"", password:""};   // kept in memory only
+let sessionId = null;
+
+function show(name){
+  views.forEach(v => $("v-"+v).hidden = (v !== name));
+  if (name === "chat") $("v-chat").style.display = "flex";
+  $("who").hidden = (name !== "chat");
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+
+function say(id, text, kind){ const el=$(id); el.textContent=text; el.className="msg "+(kind||""); }
+
+async function cognito(target, body){
+  const r = await fetch(`https://cognito-idp.${REGION}.amazonaws.com/`, {
+    method:"POST",
+    headers:{"Content-Type":"application/x-amz-json-1.1","X-Amz-Target":"AWSCognitoIdentityProviderService."+target},
+    body:JSON.stringify(body)
+  });
+  const data = await r.json().catch(()=>({}));
+  if (!r.ok) { const e = new Error(data.message || "Request failed"); e.code = (data.__type||"").split("#").pop(); throw e; }
+  return data;
+}
+const friendly = e => ({
+  NotAuthorizedException:"Wrong email or password.",
+  UserNotFoundException:"Wrong email or password.",
+  UsernameExistsException:"An account with this email already exists. Sign in instead.",
+  InvalidPasswordException:"Password needs 8+ characters with upper case, lower case and a number.",
+  CodeMismatchException:"That code is not correct. Check it and try again.",
+  ExpiredCodeException:"That code has expired. Request a new one.",
+  LimitExceededException:"Too many attempts. Wait a few minutes and try again.",
+  TooManyRequestsException:"Too many attempts. Wait a few minutes and try again.",
+  InvalidParameterException:e.message
+}[e.code] || e.message || "Something went wrong. Try again.");
+
+// ---- tokens (sessionStorage: cleared when the tab closes) ----
+function saveTokens(res){
+  sessionStorage.setItem("idToken", res.IdToken);
+  if (res.RefreshToken) sessionStorage.setItem("refreshToken", res.RefreshToken);
+  try { sessionStorage.setItem("email", JSON.parse(atob(res.IdToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email || ""); } catch(_){}
+}
+async function refresh(){
+  const rt = sessionStorage.getItem("refreshToken"); if (!rt) return false;
+  try {
+    const d = await cognito("InitiateAuth",{AuthFlow:"REFRESH_TOKEN_AUTH",ClientId:CLIENT_ID,AuthParameters:{REFRESH_TOKEN:rt}});
+    saveTokens(d.AuthenticationResult); return true;
+  } catch(_){ return false; }
+}
+async function signIn(email, password){
+  const d = await cognito("InitiateAuth",{AuthFlow:"USER_PASSWORD_AUTH",ClientId:CLIENT_ID,AuthParameters:{USERNAME:email,PASSWORD:password}});
+  saveTokens(d.AuthenticationResult); enterChat();
+}
+function signOut(){ sessionStorage.clear(); sessionId=null; pending={email:"",password:""}; $("log").querySelectorAll(".q,.a").forEach(n=>n.remove()); $("empty").hidden=false; show("signin"); }
+function enterChat(){ $("email").textContent = sessionStorage.getItem("email")||""; show("chat"); $("uploadrow").hidden = !ADMIN_EMAILS.includes((sessionStorage.getItem("email")||"").toLowerCase()); $("q").focus(); }
+
+// ---- forms ----
+function busy(form, on){ form.querySelector("button[type=submit]").disabled = on; }
+
+$("f-signin").onsubmit = async e => {
+  e.preventDefault(); const f=e.target; busy(f,true); say("m-signin","Signing in...");
+  const email=$("si-email").value.trim(), pass=$("si-pass").value;
+  try { await signIn(email, pass); say("m-signin",""); }
+  catch(err){
+    if (err.code==="UserNotConfirmedException"){ pending={email,password:pass}; $("verify-sub").textContent="This email is not confirmed yet. Enter the code we sent."; say("m-signin",""); show("verify"); }
+    else say("m-signin", friendly(err), "err");
+  } finally { busy(f,false); }
+};
+
+$("f-signup").onsubmit = async e => {
+  e.preventDefault(); const f=e.target; busy(f,true); say("m-signup","Creating account...");
+  const email=$("su-email").value.trim(), pass=$("su-pass").value;
+  try {
+    await cognito("SignUp",{ClientId:CLIENT_ID,Username:email,Password:pass,UserAttributes:[{Name:"email",Value:email}]});
+    pending={email,password:pass}; $("verify-sub").textContent="We sent a 6-digit code to "+email+"."; say("m-signup",""); show("verify");
+  } catch(err){ say("m-signup", friendly(err), "err"); } finally { busy(f,false); }
+};
+
+$("f-verify").onsubmit = async e => {
+  e.preventDefault(); const f=e.target; busy(f,true); say("m-verify","Confirming...");
+  try {
+    await cognito("ConfirmSignUp",{ClientId:CLIENT_ID,Username:pending.email,ConfirmationCode:$("vf-code").value.trim()});
+    if (pending.password) { await signIn(pending.email, pending.password); pending.password=""; }
+    else { say("m-verify","Email confirmed. Sign in to continue.","ok"); show("signin"); }
+  } catch(err){ say("m-verify", friendly(err), "err"); } finally { busy(f,false); }
+};
+$("resend").onclick = async () => {
+  try { await cognito("ResendConfirmationCode",{ClientId:CLIENT_ID,Username:pending.email}); say("m-verify","A new code is on its way.","ok"); }
+  catch(err){ say("m-verify", friendly(err), "err"); }
+};
+$("out").onclick = signOut;
+
+// ---- chat ----
+function bubble(cls, text){ const d=document.createElement("div"); d.className=cls; if(cls==="q") d.textContent=text; $("log").appendChild(d); return d; }
+
+async function callApi(question){
+  const go = () => fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":sessionStorage.getItem("idToken")||""},body:JSON.stringify({question,sessionId})});
+  let r = await go();
+  if (r.status===401 && await refresh()) r = await go();
+  return r;
+}
+
+$("f-ask").onsubmit = async e => {
+  e.preventDefault();
+  const question = $("q").value.trim(); if (!question) return;
+  $("empty").hidden = true; $("q").value=""; $("q").style.height="auto"; $("send").disabled=true;
+  bubble("q", question);
+  const a = bubble("a wait",""); const t=document.createElement("div"); t.className="text"; t.textContent="Searching the documents..."; a.appendChild(t);
+  a.scrollIntoView({block:"nearest"});
+  try {
+    const r = await callApi(question);
+    if (r.status===401){ signOut(); return; }
+    if (r.status===429) throw new Error("Too many requests. Wait a few seconds and ask again.");
+    const d = await r.json().catch(()=>({}));
+    if (!r.ok) throw new Error(d.error || d.message || "The assistant could not answer. Try again.");
+    sessionId = d.sessionId || sessionId;
+    a.className="a"; t.textContent = d.answer || "No answer returned.";
+    if (d.sources && d.sources.length){
+      const det=document.createElement("details"), sum=document.createElement("summary");
+      sum.textContent = d.sources.length + (d.sources.length===1?" source":" sources"); det.appendChild(sum);
+      d.sources.forEach(s=>{ const w=document.createElement("div"); w.className="src";
+        const b=document.createElement("b"); b.textContent=(s.source||"").split("/").pop()||"Document";
+        const sp=document.createElement("span"); sp.textContent=s.snippet||""; w.append(b,sp); det.appendChild(w); });
+      a.appendChild(det);
+    }
+  } catch(err){ a.className="a err"; t.textContent = err.message; }
+  finally { $("send").disabled=false; $("q").focus(); a.scrollIntoView({block:"nearest"}); }
+};
+$("q").addEventListener("keydown", e => { if (e.key==="Enter" && !e.shiftKey){ e.preventDefault(); $("f-ask").requestSubmit(); } });
+$("q").addEventListener("input", e => { e.target.style.height="auto"; e.target.style.height=Math.min(e.target.scrollHeight,140)+"px"; });
+
+// ---- admin upload ----
+async function authed(path, opts = {}){
+  const go = () => fetch(API_BASE + path, { ...opts, headers: { "Content-Type": "application/json", "Authorization": sessionStorage.getItem("idToken") || "" } });
+  let r = await go();
+  if (r.status === 401 && await refresh()) r = await go();
+  return r;
+}
+const upMsg = t => { $("upmsg").textContent = t; };
+$("pick").onclick = () => $("pdf").click();
+$("pdf").onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  if (file.type !== "application/pdf") return upMsg("Choose a PDF file.");
+  if (file.size > 5 * 1024 * 1024) return upMsg("The PDF must be 5 MB or smaller.");
+  try {
+    upMsg("Preparing upload...");
+    const r = await authed("/upload", { method: "POST", body: JSON.stringify({ filename: file.name }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return upMsg(d.error || "Upload not allowed.");
+    const form = new FormData();
+    Object.entries(d.fields).forEach(([k, v]) => form.append(k, v));
+    form.append("file", file);              // the file field must come last
+    upMsg("Uploading...");
+    const u = await fetch(d.url, { method: "POST", body: form });
+    if (!u.ok) return upMsg("Upload failed (" + u.status + ").");
+    upMsg("Uploaded. Indexing...");
+    pollSync(Date.now());
+  } catch (err) { upMsg("Upload failed. Try again."); }
+};
+async function pollSync(since){
+  for (let i = 0; i < 36; i++) {
+    await new Promise(res => setTimeout(res, 5000));
+    try {
+      const d = await (await authed("/sync-status", { method: "GET" })).json();
+      if (!d.startedAt || new Date(d.startedAt).getTime() < since - 30000) continue;  // ignore older syncs
+      if (d.status === "COMPLETE") return upMsg("Ready. The new document is searchable.");
+      if (d.status === "FAILED") return upMsg("Indexing failed. Check the file and try again.");
+    } catch (_) {}
+  }
+  upMsg("Still indexing. Ask again in a minute.");
+}
+
+// ---- start ----
+(sessionStorage.getItem("idToken") ? enterChat : () => show("signin"))();
+</script>
+</body>
+</html>
